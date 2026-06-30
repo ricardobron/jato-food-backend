@@ -4,6 +4,7 @@ import {
   buildOrderItems,
   formatOrderForSocket,
 } from '@app/utils/orderHelpers';
+import { ICreateOrderAdmin } from '@app/validators/order';
 import {
   createOrderSocket,
   updateOrderSocket,
@@ -101,6 +102,76 @@ class OrderController {
 
     await createOrderSocket({
       user_id,
+      order: formatOrderForSocket(createdOrder as any) as any,
+    });
+
+    return res.send();
+  }
+
+  async createByAdmin(req: Request, res: Response) {
+    const { products, table_number, phone_number } =
+      req.body as ICreateOrderAdmin;
+
+    let customer = await prisma.user.findFirst({
+      where: { phone_number },
+    });
+
+    if (!customer) {
+      customer = await prisma.user.create({
+        data: { phone_number },
+      });
+    }
+
+    const productIds = products.map((pr) => pr.id);
+
+    const allProducts = await prisma.products.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, price: true, name: true },
+    });
+
+    const { items, total } = buildOrderItems(allProducts, products);
+
+    if (items.length === 0) throw new AppError('Nenhum produto válido');
+
+    const lastOrder = await prisma.order.findFirst({
+      orderBy: { created_at: 'desc' },
+    });
+    const lastOrderNumber = (lastOrder?.order_number || 0) + 1;
+
+    const table = await prisma.tables.findFirstOrThrow({
+      where: { number: Number(table_number) },
+    });
+
+    const { order_id } = await prisma.$transaction<{ order_id: string }>(
+      async (tx) => {
+        const order = await tx.order.create({
+          data: {
+            total,
+            user_id: customer!.id,
+            order_number: lastOrderNumber,
+            table_id: table.id,
+          },
+        });
+
+        await tx.orderItem.createMany({
+          data: items.map((it) => ({ ...it, order_id: order.id })),
+        });
+
+        return { order_id: order.id };
+      }
+    );
+
+    const createdOrder = await prisma.order.findFirstOrThrow({
+      where: { id: order_id },
+      include: {
+        table: true,
+        user: { select: { phone_number: true } },
+        order_items: { include: { product: true } },
+      },
+    });
+
+    await createOrderSocket({
+      user_id: customer.id,
       order: formatOrderForSocket(createdOrder as any) as any,
     });
 
