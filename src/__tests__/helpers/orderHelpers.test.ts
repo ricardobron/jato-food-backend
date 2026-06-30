@@ -1,5 +1,6 @@
 import { maskPhone } from '@app/utils/orderHelpers';
 import { buildOrderItems } from '@app/utils/orderHelpers';
+import { formatOrderForSocket } from '@app/utils/orderHelpers';
 
 describe('maskPhone', () => {
   it('mostra 2 primeiros e 3 últimos, resto •', () => {
@@ -46,5 +47,39 @@ describe('buildOrderItems', () => {
     ]);
     expect(total).toBe(10);
     expect(items).toHaveLength(1);
+  });
+});
+
+describe('formatOrderForSocket', () => {
+  const raw = {
+    id: 'o1',
+    order_number: 5,
+    total: 20,
+    user_id: 'u1',
+    table_id: 't1',
+    status: 'Preparing',
+    created_at: new Date('2026-06-30T10:00:00Z'),
+    updated_at: new Date('2026-06-30T10:00:00Z'),
+    table: { number: 7 },
+    user: { phone_number: '912345789' },
+    order_items: [
+      {
+        id: 'i1',
+        price: 10,
+        quantity: 2,
+        checked: false,
+        product: { name: 'Burger' },
+      },
+    ],
+  };
+
+  it('achata table, mascara telemóvel e formata itens', () => {
+    const out = formatOrderForSocket(raw as any);
+    expect(out.table).toBe(7);
+    expect(out.phone_number).toBe('91••••789');
+    expect(out.order_items).toEqual([
+      { id: 'i1', name: 'Burger', price: 10, quantity: 2, checked: false },
+    ]);
+    expect(out.id).toBe('o1');
   });
 });

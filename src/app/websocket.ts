@@ -70,11 +70,13 @@ export const setupWebsocket = (server: any) => {
 
 export type ICreatedOrderSocket = Order & {
   table: number;
+  phone_number: string;
   order_items: {
     id: string;
     name: string;
     quantity: number;
     price: number;
+    checked?: boolean;
   }[];
 };
 

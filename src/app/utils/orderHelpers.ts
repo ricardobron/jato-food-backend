@@ -29,6 +29,38 @@ export function buildOrderItems(
   return { items, total };
 }
 
+interface RawOrderItem {
+  id: string;
+  price: number;
+  quantity: number;
+  checked?: boolean;
+  product: { name: string };
+}
+
+interface RawOrder {
+  table: { number: number };
+  user: { phone_number: string | null };
+  order_items: RawOrderItem[];
+  [key: string]: any;
+}
+
+export function formatOrderForSocket(order: RawOrder) {
+  const { table, user, order_items, ...rest } = order;
+
+  return {
+    ...rest,
+    table: table.number,
+    phone_number: maskPhone(user?.phone_number),
+    order_items: order_items.map((item) => ({
+      id: item.id,
+      name: item.product.name,
+      price: item.price,
+      quantity: item.quantity,
+      checked: item.checked,
+    })),
+  };
+}
+
 export function maskPhone(phone: string | null | undefined): string {
   if (!phone) return '';
 
