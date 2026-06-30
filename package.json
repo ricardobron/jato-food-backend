@@ -22,10 +22,11 @@
   "scripts": {
     "lint": "eslint src --ext .ts --ignore-pattern node_modules --ignore-pattern dist --fix --cache",
     "build": "tsc --noEmit",
-    "start": "tsx --tsconfig ./tsconfig.json src/app/app.ts",
+    "test": "jest --runInBand",
+    "start": "tsx --tsconfig ./tsconfig.json src/app/server.ts",
     "preproduction-build": "rm -rf dist",
     "production-build": "swc src -d dist --copy-files && npx prisma generate && npx prisma migrate deploy",
-    "production-start": "node dist/src/app/app.js --use-strict"
+    "production-start": "node dist/src/app/server.js --use-strict"
   },
   "prisma": {
     "seed": "tsx --tsconfig ./tsconfig.json prisma/seed.ts"
@@ -33,6 +34,7 @@
   "devDependencies": {
     "@swc/cli": "^0.3.12",
     "@swc/core": "^1.5.3",
+    "@swc/jest": "^0.2.39",
     "@types/bcryptjs": "^2.4.6",
     "@types/convert-units": "^2.3.5",
     "@types/cors": "^2.8.17",
@@ -46,6 +48,7 @@
     "@types/node": "^20.12.10",
     "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^6.4.14",
+    "@types/supertest": "^7.2.0",
     "@types/uuid": "^9.0.4",
     "@types/validator": "^13.11.9",
     "@typescript-eslint/eslint-plugin": "^6.1.0",
@@ -57,8 +60,10 @@
     "eslint-import-resolver-typescript": "^3.2.4",
     "eslint-plugin-import": "^2.26.0",
     "eslint-plugin-prettier": "^5.0.0",
+    "jest": "^30.4.2",
     "prettier": "^3.2.5",
     "prisma": "^5.16.2",
+    "supertest": "^7.2.2",
     "tsx": "^4.9.3",
     "typescript": "^5.4.5"
   }
