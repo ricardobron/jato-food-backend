@@ -1,22 +1,31 @@
 import { PrismaClient } from '@prisma/client';
 
 import Tables from './seeds/tables';
+import Users from './seeds/users';
+import Products from './seeds/products';
+import Orders from './seeds/orders';
 
 const prisma = new PrismaClient();
 
 const executeSeeds = async () => {
-  Tables(prisma)
-    .then(async () => {
-      console.info('End seeding!!!');
+  try {
+    await Tables(prisma);
 
-      await prisma.$disconnect();
-      process.exit(0);
-    })
-    .catch(async (e: any) => {
-      console.error(e);
-      await prisma.$disconnect();
-      process.exit(1);
-    });
+    const users = await Users(prisma);
+    const products = await Products(prisma);
+    const tables = await prisma.tables.findMany();
+
+    await Orders(prisma, { users, tables, products });
+
+    console.info('End seeding!!!');
+
+    await prisma.$disconnect();
+    process.exit(0);
+  } catch (e: any) {
+    console.error(e);
+    await prisma.$disconnect();
+    process.exit(1);
+  }
 };
 
 executeSeeds();
