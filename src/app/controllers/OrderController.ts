@@ -1,7 +1,10 @@
 import AppError from '@app/errors/AppError';
 import prisma from '@app/lib/prisma';
 import {
-  ICreatedOrderSocket,
+  buildOrderItems,
+  formatOrderForSocket,
+} from '@app/utils/orderHelpers';
+import {
   createOrderSocket,
   updateOrderSocket,
 } from '@app/websocket';
@@ -32,63 +35,36 @@ class OrderController {
       where: { ...(user.role === 'ADMIN' ? {} : { user_id: user.id }) },
       include: {
         table: true,
-        order_items: {
-          include: {
-            product: true,
-          },
-        },
+        user: { select: { phone_number: true } },
+        order_items: { include: { product: true } },
       },
     });
 
-    const formatedResponse = response.map((order) => ({
-      ...order,
-      table: order.table.number,
-      order_items: order.order_items.map((item) => ({
-        id: item.id,
-        name: item.product.name,
-        quantity: item.quantity,
-        price: item.product.price,
-        checked: item.checked,
-      })),
-    }));
+    const formatedResponse = response.map((order) =>
+      formatOrderForSocket(order as any)
+    );
 
     return res.json(formatedResponse);
   }
 
   async create(req: Request, res: Response) {
     const { products, table_number } = req.body as ICreateOrder;
-
     const user_id = req.user.id;
 
     const productIds = products.map((pr) => pr.id);
-
     if (productIds.length === 0)
       throw new AppError('Nenhum produto selecionado');
 
     const allProducts = await prisma.products.findMany({
       where: { id: { in: productIds } },
-      select: {
-        id: true,
-        price: true,
-        name: true,
-      },
+      select: { id: true, price: true, name: true },
     });
 
-    function productQuantity(product_id: string) {
-      return (
-        products.find((_product) => _product.id === product_id)?.quantity || 0
-      );
-    }
-
-    const total = allProducts.reduce(
-      (acc, obj) => acc + obj.price + productQuantity(obj.id),
-      0
-    );
+    const { items, total } = buildOrderItems(allProducts, products);
 
     const lastOrder = await prisma.order.findFirst({
       orderBy: { created_at: 'desc' },
     });
-
     const lastOrderNumber = (lastOrder?.order_number || 0) + 1;
 
     const table = await prisma.tables.findFirstOrThrow({
@@ -107,14 +83,7 @@ class OrderController {
         });
 
         await tx.orderItem.createMany({
-          data: allProducts.map((product) => {
-            return {
-              order_id: order.id,
-              price: product.price,
-              product_id: product.id,
-              quantity: productQuantity(product.id),
-            };
-          }),
+          data: items.map((it) => ({ ...it, order_id: order.id })),
         });
 
         return { order_id: order.id };
@@ -123,21 +92,17 @@ class OrderController {
 
     const createdOrder = await prisma.order.findFirstOrThrow({
       where: { id: order_id },
-      include: { table: true, order_items: { include: { product: true } } },
+      include: {
+        table: true,
+        user: { select: { phone_number: true } },
+        order_items: { include: { product: true } },
+      },
     });
 
-    const responseFormated: ICreatedOrderSocket = {
-      ...createdOrder,
-      table: createdOrder.table.number,
-      order_items: createdOrder.order_items.map((_productItem) => ({
-        id: _productItem.id,
-        name: _productItem.product.name,
-        price: _productItem.product.price,
-        quantity: productQuantity(_productItem.product_id),
-      })),
-    };
-
-    await createOrderSocket({ user_id: req.user.id, order: responseFormated });
+    await createOrderSocket({
+      user_id,
+      order: formatOrderForSocket(createdOrder as any) as any,
+    });
 
     return res.send();
   }
@@ -151,33 +116,14 @@ class OrderController {
       where: { id },
       include: {
         table: true,
-        order_items: {
-          select: {
-            id: true,
-            quantity: true,
-            price: true,
-            checked: true,
-            product: {
-              select: { name: true },
-            },
-          },
-        },
+        user: { select: { phone_number: true } },
+        order_items: { include: { product: true } },
       },
     });
 
     updateOrderSocket({
       user_id: _order.user_id,
-      order: {
-        ..._order,
-        table: _order.table.number,
-        order_items: _order.order_items.map((pr) => ({
-          id: pr.id,
-          name: pr.product.name,
-          price: pr.price,
-          quantity: pr.quantity,
-          checked: pr.checked,
-        })),
-      },
+      order: formatOrderForSocket(_order as any) as any,
     });
 
     return res.send();
