@@ -1,3 +1,34 @@
+interface DbProduct {
+  id: string;
+  price: number;
+}
+
+interface RequestedProduct {
+  id: string;
+  quantity: number;
+}
+
+export function buildOrderItems(
+  products: DbProduct[],
+  requested: RequestedProduct[]
+) {
+  const items = products
+    .map((product) => {
+      const match = requested.find((r) => r.id === product.id);
+      if (!match) return null;
+      return {
+        product_id: product.id,
+        price: product.price,
+        quantity: match.quantity,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const total = items.reduce((acc, it) => acc + it.price * it.quantity, 0);
+
+  return { items, total };
+}
+
 export function maskPhone(phone: string | null | undefined): string {
   if (!phone) return '';
 
