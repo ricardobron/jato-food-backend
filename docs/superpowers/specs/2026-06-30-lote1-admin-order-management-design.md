@@ -43,6 +43,15 @@ pedido.
    telemóvel, mesa e hora.
 6. **Acesso:** todas as novas ações são **só ADMIN**. O cliente mantém a vista
    de leitura, sem telemóveis de outros nem controlos de gestão.
+7. **Sincronização:** mudança de estado e edição de itens propagam via
+   **Socket.IO** para cliente **e** admin (como o `order_item_update` atual),
+   não só por resposta HTTP. Os endpoints REST fazem a escrita e disparam os
+   eventos socket existentes (`order_updated`).
+8. **Telemóvel — privacidade:** a DB guarda o número **inteiro**; a web recebe-o
+   **mascarado** — apenas os **2 primeiros** e **3 últimos** dígitos visíveis
+   (ex.: `912345789` → `91••••789`). A máscara é aplicada **no backend** antes de
+   enviar (resposta HTTP e payload socket), para o número completo nunca chegar
+   ao browser.
 
 ## Arquitetura
 
@@ -109,17 +118,20 @@ Notas:
   Mantém o visual do rebranding (flame/charcoal, cantos arredondados).
 - `Order.tsx` / `app/admin/page.tsx` — alojar o botão "Novo pedido".
 
-**Dados extra necessários no frontend:** o card precisa do `phone_number` do
-cliente. O `find` do backend tem de **incluir o telemóvel do user** na resposta
-(adicionar `user: { phone_number }` ao include e ao formato). Adicionar ao
-shape de `IFindOrders`/sockets.
+**Dados extra necessários no frontend:** o card precisa do telemóvel **mascarado**
+do cliente. O `find` (e o formato do socket) passam a incluir um campo
+`phone_number` já **mascarado pelo backend** (2 primeiros + 3 últimos, resto `•`).
+Helper `maskPhone(phone)` no backend, aplicado em `formatOrderForSocket` e no
+`find`. O número inteiro **nunca** sai do servidor. Adicionar o campo ao shape de
+`IFindOrders`/sockets no frontend (string já mascarada).
 
 ### Realtime
 
 Sem novos eventos. Os 3 endpoints emitem `order_created`/`order_updated`
-existentes; o frontend já reage. **Exceção:** como agora a resposta passa a
-incluir `phone_number`, o payload do socket também deve incluí-lo (atualizar
-`ICreatedOrderSocket` e `formatOrderForSocket`).
+existentes; o frontend já reage — isto garante a sincronização para cliente e
+admin (decisão 7). **Atualização de payload:** como a resposta passa a incluir o
+`phone_number` mascarado, o payload do socket também o inclui (atualizar
+`ICreatedOrderSocket` e `formatOrderForSocket`, aplicando `maskPhone`).
 
 ## Fluxo de dados
 
