@@ -4,7 +4,7 @@ import {
   buildOrderItems,
   formatOrderForSocket,
 } from '@app/utils/orderHelpers';
-import { ICreateOrderAdmin } from '@app/validators/order';
+import { ICreateOrderAdmin, IUpdateOrderItems } from '@app/validators/order';
 import {
   createOrderSocket,
   updateOrderSocket,
@@ -173,6 +173,50 @@ class OrderController {
     await createOrderSocket({
       user_id: customer.id,
       order: formatOrderForSocket(createdOrder as any) as any,
+    });
+
+    return res.send();
+  }
+
+  async updateItems(req: Request, res: Response) {
+    const { id } = req.params;
+    const { products } = req.body as IUpdateOrderItems;
+
+    const existing = await prisma.order.findUniqueOrThrow({ where: { id } });
+
+    if (existing.status === 'Paid') {
+      throw new AppError('Não é possível editar um pedido pago');
+    }
+
+    const productIds = products.map((pr) => pr.id);
+    const allProducts = await prisma.products.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, price: true, name: true },
+    });
+
+    const { items, total } = buildOrderItems(allProducts, products);
+    if (items.length === 0) throw new AppError('Nenhum produto válido');
+
+    await prisma.$transaction(async (tx) => {
+      await tx.orderItem.deleteMany({ where: { order_id: id } });
+      await tx.orderItem.createMany({
+        data: items.map((it) => ({ ...it, order_id: id })),
+      });
+      await tx.order.update({ where: { id }, data: { total } });
+    });
+
+    const updated = await prisma.order.findUniqueOrThrow({
+      where: { id },
+      include: {
+        table: true,
+        user: { select: { phone_number: true } },
+        order_items: { include: { product: true } },
+      },
+    });
+
+    updateOrderSocket({
+      user_id: updated.user_id,
+      order: formatOrderForSocket(updated as any) as any,
     });
 
     return res.send();
