@@ -4,7 +4,11 @@ import {
   buildOrderItems,
   formatOrderForSocket,
 } from '@app/utils/orderHelpers';
-import { ICreateOrderAdmin, IUpdateOrderItems } from '@app/validators/order';
+import {
+  ICreateOrderAdmin,
+  IUpdateOrderItems,
+  IUpdateOrderStatus,
+} from '@app/validators/order';
 import {
   createOrderSocket,
   updateOrderSocket,
@@ -217,6 +221,28 @@ class OrderController {
     updateOrderSocket({
       user_id: updated.user_id,
       order: formatOrderForSocket(updated as any) as any,
+    });
+
+    return res.send();
+  }
+
+  async updateStatus(req: Request, res: Response) {
+    const { id } = req.params;
+    const { status } = req.body as IUpdateOrderStatus;
+
+    const _order = await prisma.order.update({
+      data: { status },
+      where: { id },
+      include: {
+        table: true,
+        user: { select: { phone_number: true } },
+        order_items: { include: { product: true } },
+      },
+    });
+
+    updateOrderSocket({
+      user_id: _order.user_id,
+      order: formatOrderForSocket(_order as any) as any,
     });
 
     return res.send();
