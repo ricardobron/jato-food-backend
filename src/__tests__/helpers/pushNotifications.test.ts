@@ -106,4 +106,15 @@ describe('notifyClientPush', () => {
       where: { endpoint: 'bad' },
     });
   });
+
+  it('nunca faz throw mesmo que a leitura das subscriptions falhe (DB down)', async () => {
+    (prisma.pushSubscription.findMany as jest.Mock).mockRejectedValue(
+      new Error('db down')
+    );
+
+    await expect(notifyClientPush({ user_id: 'u1', payload })).resolves.toBeUndefined();
+
+    expect(mockSendNotification).not.toHaveBeenCalled();
+    expect(prisma.pushSubscription.delete).not.toHaveBeenCalled();
+  });
 });
