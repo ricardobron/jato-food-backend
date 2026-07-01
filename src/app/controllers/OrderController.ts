@@ -197,6 +197,13 @@ class OrderController {
       throw new AppError('Não é possível editar um pedido pago');
     }
 
+    const paidItems = await prisma.orderItem.count({
+      where: { order_id: id, paid: true },
+    });
+    if (paidItems > 0) {
+      throw new AppError('Não é possível editar um pedido com pagamentos');
+    }
+
     const productIds = products.map((pr) => pr.id);
     const allProducts = await prisma.products.findMany({
       where: { id: { in: productIds } },
