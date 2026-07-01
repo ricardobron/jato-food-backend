@@ -24,14 +24,6 @@ enum TransactionMode {
   Online
 }
 
-enum TransactionStatus {
-  Cancelled
-  Failed
-  Pending
-  Rejected
-  Success
-}
-
 enum OrderStatus {
   Preparing
   Paid
@@ -49,9 +41,11 @@ model User {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  Order       Order[]
-  Transaction Transaction[]
-  connections Connections[]
+  Order              Order[]
+  connections        Connections[]
+  payments           Payment[]
+  notifications      Notification[]
+  push_subscriptions PushSubscription[]
 
   @@map(name: "users")
 }
@@ -108,8 +102,8 @@ model Order {
   table Tables @relation(fields: [table_id], references: [id])
   user  User   @relation(fields: [user_id], references: [id])
 
-  order_items  OrderItem[]
-  transactions Transaction[]
+  order_items   OrderItem[]
+  notifications Notification[]
 
   @@map(name: "orders")
 }
@@ -122,23 +116,44 @@ model OrderItem {
   price      Float
   quantity   Float
   checked    Boolean @default(false)
+  paid       Boolean @default(false)
+  payment_id String?
 
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
   product Products @relation(fields: [product_id], references: [id])
   order   Order    @relation(fields: [order_id], references: [id])
+  payment Payment? @relation(fields: [payment_id], references: [id])
 
   @@map(name: "order_items")
 }
 
-model Transaction {
-  id       String @id @default(cuid())
+model Payment {
+  id       String          @id @default(cuid())
+  user_id  String
+  admin_id String?
+  mode     TransactionMode
+  amount   Float
+  received Float?
+  change   Float?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  user       User        @relation(fields: [user_id], references: [id])
+  paid_items OrderItem[]
+
+  @@map(name: "payments")
+}
+
+model Notification {
+  id       String  @id @default(cuid())
   user_id  String
   order_id String
-
-  mode   TransactionMode
-  status TransactionStatus @default(Pending)
+  admin_id String?
+  message  String
+  read     Boolean @default(false)
 
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
@@ -146,5 +161,19 @@ model Transaction {
   user  User  @relation(fields: [user_id], references: [id])
   order Order @relation(fields: [order_id], references: [id])
 
-  @@map(name: "transactions")
+  @@map(name: "notifications")
+}
+
+model PushSubscription {
+  id       String @id @default(cuid())
+  user_id  String
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+
+  @@map(name: "push_subscriptions")
 }

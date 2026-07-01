@@ -11,7 +11,6 @@ import routes from './routes';
 
 const app = express();
 const server = http.createServer(app);
-import { setupWebsocket } from './websocket';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -24,10 +23,6 @@ declare global {
     }
   }
 }
-
-const PORT = process.env.PORT || 3333;
-
-setupWebsocket(server);
 
 app.use(cors());
 app.use(express.json());
@@ -47,6 +42,4 @@ app.use(
   }
 );
 
-server.listen(PORT, () => {
-  console.log(`🚀 Rodando na porta ${PORT}`, new Date());
-});
+export { app, server };

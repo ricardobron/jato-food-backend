@@ -70,11 +70,13 @@ export const setupWebsocket = (server: any) => {
 
 export type ICreatedOrderSocket = Order & {
   table: number;
+  phone_number: string;
   order_items: {
     id: string;
     name: string;
     quantity: number;
     price: number;
+    checked?: boolean;
   }[];
 };
 
@@ -130,4 +132,41 @@ export const updateOrderItemSocket = async ({
   });
 
   io.to(['admin']).emit('order_item_updated', order);
+};
+
+interface IPaymentCreatedSocket {
+  id: string;
+  amount: number;
+  mode: 'Cash' | 'Online';
+  created_at: Date;
+}
+
+export const paymentCreatedSocket = (payload: IPaymentCreatedSocket) => {
+  io.to('admin').emit('payment_created', payload);
+};
+
+interface INotifyClient {
+  user_id: string;
+  notification: {
+    id: string;
+    message: string;
+    order_id: string;
+    order_number: number;
+    created_at: Date;
+  };
+}
+
+export const notifyClientSocket = async ({
+  user_id,
+  notification,
+}: INotifyClient) => {
+  const userConnections = await prisma.connections.findMany({
+    where: { user_id },
+  });
+
+  const userSocketIds = userConnections.map((c) => c.socket_id);
+
+  if (userSocketIds.length === 0) return;
+
+  io.to(userSocketIds).emit('client_notification', notification);
 };

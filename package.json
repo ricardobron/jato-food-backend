@@ -7,6 +7,8 @@
     "@prisma/client": "^5.16.2",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
+    "date-fns": "^4.4.0",
+    "date-fns-tz": "^3.2.0",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "express-async-errors": "^3.1.1",
@@ -16,16 +18,19 @@
     "prisma-error-enum": "^0.1.2",
     "socket.io": "^4.7.5",
     "validator": "^13.11.0",
+    "web-push": "^3.6.7",
     "zod": "^3.23.7",
     "zod-express-middleware": "^1.4.0"
   },
   "scripts": {
     "lint": "eslint src --ext .ts --ignore-pattern node_modules --ignore-pattern dist --fix --cache",
     "build": "tsc --noEmit",
-    "start": "tsx --tsconfig ./tsconfig.json src/app/app.ts",
+    "test": "jest --runInBand",
+    "test:int": "jest --config jest.int.config.js --runInBand",
+    "start": "tsx --tsconfig ./tsconfig.json src/app/server.ts",
     "preproduction-build": "rm -rf dist",
     "production-build": "swc src -d dist --copy-files && npx prisma generate && npx prisma migrate deploy",
-    "production-start": "node dist/src/app/app.js --use-strict"
+    "production-start": "node dist/src/app/server.js --use-strict"
   },
   "prisma": {
     "seed": "tsx --tsconfig ./tsconfig.json prisma/seed.ts"
@@ -33,6 +38,7 @@
   "devDependencies": {
     "@swc/cli": "^0.3.12",
     "@swc/core": "^1.5.3",
+    "@swc/jest": "^0.2.39",
     "@types/bcryptjs": "^2.4.6",
     "@types/convert-units": "^2.3.5",
     "@types/cors": "^2.8.17",
@@ -46,8 +52,10 @@
     "@types/node": "^20.12.10",
     "@types/node-cron": "^3.0.11",
     "@types/nodemailer": "^6.4.14",
+    "@types/supertest": "^7.2.0",
     "@types/uuid": "^9.0.4",
     "@types/validator": "^13.11.9",
+    "@types/web-push": "^3.6.4",
     "@typescript-eslint/eslint-plugin": "^6.1.0",
     "@typescript-eslint/parser": "^6.1.0",
     "cross-env": "^7.0.3",
@@ -57,8 +65,10 @@
     "eslint-import-resolver-typescript": "^3.2.4",
     "eslint-plugin-import": "^2.26.0",
     "eslint-plugin-prettier": "^5.0.0",
+    "jest": "^30.4.2",
     "prettier": "^3.2.5",
     "prisma": "^5.16.2",
+    "supertest": "^7.2.2",
     "tsx": "^4.9.3",
     "typescript": "^5.4.5"
   }
