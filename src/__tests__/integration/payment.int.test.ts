@@ -12,6 +12,7 @@ import * as ws from '@app/websocket';
 jest.mock('@app/websocket', () => ({
   createOrderSocket: jest.fn().mockResolvedValue(undefined),
   updateOrderSocket: jest.fn().mockResolvedValue(undefined),
+  paymentCreatedSocket: jest.fn(),
   setupWebsocket: jest.fn(),
 }));
 
@@ -148,6 +149,7 @@ describe('createPayment — integration (lote2)', () => {
 
     // socket emitted once for the one affected order
     expect(ws.updateOrderSocket).toHaveBeenCalledTimes(1);
+    expect(ws.paymentCreatedSocket).toHaveBeenCalledTimes(1);
 
     // itemA paid, payment_id set
     const rowA = await prisma.orderItem.findUnique({ where: { id: itemAId } });
@@ -181,6 +183,7 @@ describe('createPayment — integration (lote2)', () => {
 
     // socket emitted once for the one affected order
     expect(ws.updateOrderSocket).toHaveBeenCalledTimes(1);
+    expect(ws.paymentCreatedSocket).toHaveBeenCalledTimes(1);
 
     // itemB now paid
     const rowB = await prisma.orderItem.findUnique({ where: { id: itemBId } });
