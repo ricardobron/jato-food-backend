@@ -17,6 +17,7 @@ import {
 import {
   createOrderSocket,
   updateOrderSocket,
+  paymentCreatedSocket,
 } from '@app/websocket';
 import { OrderStatus } from '@prisma/client';
 import { Request, Response } from 'express';
@@ -310,7 +311,7 @@ class OrderController {
 
     const { amount, change } = computePayment(items, mode, received);
 
-    await prisma.$transaction(async (tx) => {
+    const createdPayment = await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.create({
         data: {
           user_id,
@@ -342,6 +343,8 @@ class OrderController {
           });
         }
       }
+
+      return { id: payment.id, created_at: payment.created_at };
     });
 
     for (const orderId of orderIds) {
@@ -359,6 +362,13 @@ class OrderController {
         order: formatOrderForSocket(updated as any) as any,
       });
     }
+
+    paymentCreatedSocket({
+      id: createdPayment.id,
+      amount,
+      mode,
+      created_at: createdPayment.created_at,
+    });
 
     return res.json({ amount, change });
   }

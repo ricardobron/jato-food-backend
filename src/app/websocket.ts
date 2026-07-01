@@ -133,3 +133,14 @@ export const updateOrderItemSocket = async ({
 
   io.to(['admin']).emit('order_item_updated', order);
 };
+
+interface IPaymentCreatedSocket {
+  id: string;
+  amount: number;
+  mode: 'Cash' | 'Online';
+  created_at: Date;
+}
+
+export const paymentCreatedSocket = (payload: IPaymentCreatedSocket) => {
+  io.to('admin').emit('payment_created', payload);
+};
