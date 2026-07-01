@@ -16,7 +16,7 @@ class NotificationController {
       select: { user_id: true, order_number: true },
     });
 
-    if (!order) throw new AppError('Pedido não encontrado');
+    if (!order) throw new AppError('Pedido não encontrado', 404);
 
     const notification = await prisma.notification.create({
       data: { user_id: order.user_id, order_id, admin_id, message },
