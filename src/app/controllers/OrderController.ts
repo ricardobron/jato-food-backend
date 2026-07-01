@@ -72,6 +72,8 @@ class OrderController {
 
     const { items, total } = buildOrderItems(allProducts, products);
 
+    if (items.length === 0) throw new AppError('Nenhum produto válido');
+
     const lastOrder = await prisma.order.findFirst({
       orderBy: { created_at: 'desc' },
     });

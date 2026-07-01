@@ -48,6 +48,15 @@ describe('buildOrderItems', () => {
     expect(total).toBe(10);
     expect(items).toHaveLength(1);
   });
+
+  it('ignora itens com quantidade zero ou negativa', () => {
+    const { items, total } = buildOrderItems(dbProducts, [
+      { id: 'a', quantity: 2 },
+      { id: 'b', quantity: 0 },
+    ]);
+    expect(total).toBe(20); // só o item 'a'
+    expect(items).toEqual([{ product_id: 'a', price: 10, quantity: 2 }]);
+  });
 });
 
 describe('formatOrderForSocket', () => {

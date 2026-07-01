@@ -15,7 +15,7 @@ export function buildOrderItems(
   const items = products
     .map((product) => {
       const match = requested.find((r) => r.id === product.id);
-      if (!match) return null;
+      if (!match || match.quantity <= 0) return null;
       return {
         product_id: product.id,
         price: product.price,

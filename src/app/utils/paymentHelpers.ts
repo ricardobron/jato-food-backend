@@ -38,6 +38,7 @@ interface GroupRawOrder {
   id: string;
   order_number: number;
   status: string;
+  created_at: Date;
   table: { number: number };
   order_items: GroupRawItem[];
 }
@@ -69,6 +70,7 @@ export function buildPaymentGroup(
       order_number: o.order_number,
       table: o.table.number,
       status: o.status,
+      created_at: o.created_at,
       items: o.order_items.map((it) => ({
         id: it.id,
         name: it.product.name,
