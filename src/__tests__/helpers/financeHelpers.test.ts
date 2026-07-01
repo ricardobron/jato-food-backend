@@ -195,4 +195,12 @@ describe('invariante de reconciliação', () => {
     expect(kpis.cash.amount + kpis.online.amount).toBe(kpis.revenue);
     expect(sumTables).toBe(kpis.revenue);
   });
+
+  it('reconcilia o fecho de gaveta com kpis.cash', () => {
+    const { kpis } = summarizePayments(payments, range);
+    const drawer = summarizeCashDrawer(payments);
+
+    expect(drawer.expected).toBe(kpis.cash.amount);
+    expect(drawer.received - drawer.change).toBe(drawer.expected);
+  });
 });
