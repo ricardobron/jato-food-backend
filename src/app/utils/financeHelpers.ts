@@ -125,3 +125,42 @@ export function summarizePayments(
 
   return { kpis, series };
 }
+
+export interface PaidItemLike {
+  price: number;
+  quantity: number;
+  product_id: string;
+  product: { name: string };
+  order: { id: string; table: { number: number } };
+}
+
+export interface ProductRow {
+  product_id: string;
+  name: string;
+  quantity: number;
+  revenue: number;
+}
+
+export function summarizeProducts(
+  paidItems: PaidItemLike[],
+  activeProducts: { id: string; name: string }[]
+): ProductRow[] {
+  const map = new Map<string, ProductRow>();
+
+  for (const p of activeProducts) {
+    map.set(p.id, { product_id: p.id, name: p.name, quantity: 0, revenue: 0 });
+  }
+
+  for (const it of paidItems) {
+    const row =
+      map.get(it.product_id) ??
+      { product_id: it.product_id, name: it.product.name, quantity: 0, revenue: 0 };
+    row.quantity = round2(row.quantity + it.quantity);
+    row.revenue = round2(row.revenue + it.price * it.quantity);
+    map.set(it.product_id, row);
+  }
+
+  return [...map.values()].sort(
+    (a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name)
+  );
+}

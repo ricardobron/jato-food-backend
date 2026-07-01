@@ -2,6 +2,7 @@ import {
   resolveRange,
   bucketKey,
   summarizePayments,
+  summarizeProducts,
 } from '@app/utils/financeHelpers';
 
 describe('resolveRange', () => {
@@ -81,5 +82,40 @@ describe('summarizePayments', () => {
     expect(bucket11?.revenue).toBe(50);
     const bucket00 = series.find((s) => s.bucket === '2026-07-01T00:00');
     expect(bucket00?.revenue).toBe(0);
+  });
+});
+
+describe('summarizeProducts', () => {
+  const active = [
+    { id: 'p1', name: 'Burger' },
+    { id: 'p2', name: 'Sumo' }, // não vendido
+  ];
+  const paidItems = [
+    { price: 8, quantity: 2, product_id: 'p1', product: { name: 'Burger' }, order: { id: 'o1', table: { number: 3 } } },
+    { price: 8, quantity: 1, product_id: 'p1', product: { name: 'Burger' }, order: { id: 'o2', table: { number: 5 } } },
+    // produto inativo mas vendido
+    { price: 3, quantity: 4, product_id: 'p9', product: { name: 'Antigo' }, order: { id: 'o1', table: { number: 3 } } },
+  ];
+
+  it('soma quantidade e valor por produto', () => {
+    const rows = summarizeProducts(paidItems, active);
+    const burger = rows.find((r) => r.product_id === 'p1');
+    expect(burger).toEqual({ product_id: 'p1', name: 'Burger', quantity: 3, revenue: 24 });
+  });
+
+  it('inclui produto ativo não vendido a 0', () => {
+    const rows = summarizeProducts(paidItems, active);
+    const sumo = rows.find((r) => r.product_id === 'p2');
+    expect(sumo).toEqual({ product_id: 'p2', name: 'Sumo', quantity: 0, revenue: 0 });
+  });
+
+  it('inclui produto inativo mas vendido no período', () => {
+    const rows = summarizeProducts(paidItems, active);
+    expect(rows.find((r) => r.product_id === 'p9')?.revenue).toBe(12);
+  });
+
+  it('ordena por revenue desc e depois nome (0 no fim)', () => {
+    const rows = summarizeProducts(paidItems, active);
+    expect(rows.map((r) => r.product_id)).toEqual(['p1', 'p9', 'p2']);
   });
 });
