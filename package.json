@@ -23,6 +23,7 @@
     "lint": "eslint src --ext .ts --ignore-pattern node_modules --ignore-pattern dist --fix --cache",
     "build": "tsc --noEmit",
     "test": "jest --runInBand",
+    "test:int": "jest --config jest.int.config.js --runInBand",
     "start": "tsx --tsconfig ./tsconfig.json src/app/server.ts",
     "preproduction-build": "rm -rf dist",
     "production-build": "swc src -d dist --copy-files && npx prisma generate && npx prisma migrate deploy",
