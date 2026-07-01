@@ -38,3 +38,17 @@ export const updateOrderItemsValidator = validateRequest({
 export const updateOrderStatusValidator = validateRequest({
   body: updateOrderStatusSchema,
 });
+
+const createPaymentSchema = z.object({
+  order_item_ids: z
+    .array(z.string().min(1))
+    .min(1, 'Nenhum item selecionado'),
+  mode: z.enum(['Cash', 'Online']),
+  received: z.number().nonnegative().optional(),
+});
+
+export type ICreatePayment = z.infer<typeof createPaymentSchema>;
+
+export const createPaymentValidator = validateRequest({
+  body: createPaymentSchema,
+});
