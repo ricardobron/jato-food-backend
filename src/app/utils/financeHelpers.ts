@@ -222,3 +222,18 @@ export function summarizeByAdmin(
     }))
     .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name));
 }
+
+export interface CashDrawer {
+  expected: number;
+  received: number;
+  change: number;
+}
+
+export function summarizeCashDrawer(payments: PaymentLike[]): CashDrawer {
+  const cash = payments.filter((p) => p.mode === 'Cash');
+  return {
+    expected: round2(cash.reduce((a, p) => a + p.amount, 0)),
+    received: round2(cash.reduce((a, p) => a + (p.received ?? 0), 0)),
+    change: round2(cash.reduce((a, p) => a + (p.change ?? 0), 0)),
+  };
+}

@@ -6,6 +6,7 @@ import {
 } from '@app/utils/financeHelpers';
 import { summarizeByTable } from '@app/utils/financeHelpers';
 import { summarizeByAdmin } from '@app/utils/financeHelpers';
+import { summarizeCashDrawer } from '@app/utils/financeHelpers';
 
 describe('resolveRange', () => {
   // Lisbon em julho = UTC+1 (WEST). 00:00 local = 23:00 UTC do dia anterior.
@@ -155,5 +156,43 @@ describe('summarizeByAdmin', () => {
       { admin_id: 'a1', name: 'ana@jato.pt', revenue: 50, count: 2 },
       { admin_id: null, name: '—', revenue: 15, count: 1 },
     ]);
+  });
+});
+
+describe('summarizeCashDrawer', () => {
+  const payments = [
+    { amount: 30, mode: 'Cash' as const, received: 50, change: 20, admin_id: 'a1', created_at: new Date('2026-07-01T10:00:00Z') },
+    { amount: 15, mode: 'Cash' as const, received: 15, change: 0, admin_id: 'a1', created_at: new Date('2026-07-01T11:00:00Z') },
+    { amount: 20, mode: 'Online' as const, received: null, change: null, admin_id: 'a1', created_at: new Date('2026-07-01T12:00:00Z') },
+  ];
+
+  it('soma apenas Cash: expected/received/change', () => {
+    const d = summarizeCashDrawer(payments);
+    expect(d).toEqual({ expected: 45, received: 65, change: 20 });
+    expect(d.received - d.change).toBe(d.expected);
+  });
+});
+
+describe('invariante de reconciliação', () => {
+  const range = resolveRange('2026-07-01', '2026-07-01');
+  const paidItems = [
+    { price: 8, quantity: 2, product_id: 'p1', product: { name: 'Burger' }, order: { id: 'o1', table: { number: 3 } } }, // 16
+    { price: 3, quantity: 3, product_id: 'p2', product: { name: 'Sumo' }, order: { id: 'o2', table: { number: 5 } } }, // 9
+  ];
+  const payments = [
+    { amount: 16, mode: 'Cash' as const, received: 20, change: 4, admin_id: 'a1', created_at: new Date('2026-07-01T10:00:00Z') },
+    { amount: 9, mode: 'Online' as const, received: null, change: null, admin_id: 'a1', created_at: new Date('2026-07-01T11:00:00Z') },
+  ];
+
+  it('Σ produtos = receita = cash+online = Σ mesas', () => {
+    const { kpis } = summarizePayments(payments, range);
+    const products = summarizeProducts(paidItems, []);
+    const tables = summarizeByTable(paidItems);
+    const sumProducts = products.reduce((a, r) => a + r.revenue, 0);
+    const sumTables = tables.reduce((a, r) => a + r.revenue, 0);
+
+    expect(sumProducts).toBe(kpis.revenue);
+    expect(kpis.cash.amount + kpis.online.amount).toBe(kpis.revenue);
+    expect(sumTables).toBe(kpis.revenue);
   });
 });
