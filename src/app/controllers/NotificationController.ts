@@ -2,8 +2,12 @@ import { Request, Response } from 'express';
 
 import AppError from '@app/errors/AppError';
 import prisma from '@app/lib/prisma';
-import { formatNotificationForSocket } from '@app/utils/notificationHelpers';
+import {
+  formatNotificationForSocket,
+  formatNotificationForPush,
+} from '@app/utils/notificationHelpers';
 import { notifyClientSocket } from '@app/websocket';
+import { notifyClientPush } from '@app/utils/pushNotifications';
 import { ICreateNotification } from '@app/validators/notification';
 
 class NotificationController {
@@ -28,6 +32,12 @@ class NotificationController {
     );
 
     await notifyClientSocket({ user_id: order.user_id, notification: payload });
+
+    const pushPayload = formatNotificationForPush(
+      notification,
+      order.order_number
+    );
+    await notifyClientPush({ user_id: order.user_id, payload: pushPayload });
 
     return res.json(payload);
   }
