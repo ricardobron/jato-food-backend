@@ -22,4 +22,16 @@ describe('order admin routes — auth guard', () => {
       .send({ status: 'Paid' });
     expect(res.status).toBe(401);
   });
+
+  it('GET /order/:id/payment-group sem token → 401', async () => {
+    const res = await request(app).get('/order/abc/payment-group');
+    expect(res.status).toBe(401);
+  });
+
+  it('POST /order/payment sem token → 401', async () => {
+    const res = await request(app)
+      .post('/order/payment')
+      .send({ order_item_ids: ['x'], mode: 'Cash', received: 10 });
+    expect(res.status).toBe(401);
+  });
 });

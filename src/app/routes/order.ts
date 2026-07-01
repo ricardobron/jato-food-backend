@@ -4,6 +4,7 @@ import orderController from '@app/controllers/OrderController';
 import is from '@app/middlewares/ensureAuthenticated';
 import {
   createOrderAdminValidator,
+  createPaymentValidator,
   updateOrderItemsValidator,
   updateOrderStatusValidator,
 } from '@app/validators/order';
@@ -34,6 +35,12 @@ orderRouter.get(
   '/:id/payment-group',
   is(['ADMIN']),
   orderController.getPaymentGroup
+);
+orderRouter.post(
+  '/payment',
+  is(['ADMIN']),
+  createPaymentValidator,
+  orderController.createPayment
 );
 orderRouter.put('/:id', is(['ADMIN']), orderController.update);
 

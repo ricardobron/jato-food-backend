@@ -12,6 +12,7 @@ import {
   ICreateOrderAdmin,
   IUpdateOrderItems,
   IUpdateOrderStatus,
+  ICreatePayment,
 } from '@app/validators/order';
 import {
   createOrderSocket,
@@ -272,6 +273,81 @@ class OrderController {
     const group = buildPaymentGroup(orders as any, order.user.phone_number);
 
     return res.json(group);
+  }
+
+  async createPayment(req: Request, res: Response) {
+    const { order_item_ids, mode, received } = req.body as ICreatePayment;
+    const admin_id = req.user.id;
+
+    const items = await prisma.orderItem.findMany({
+      where: { id: { in: order_item_ids } },
+    });
+
+    if (items.length === 0) throw new AppError('Nenhum item selecionado');
+    if (items.some((it) => it.paid)) {
+      throw new AppError('Há itens já pagos na seleção');
+    }
+
+    const orderIds = [...new Set(items.map((it) => it.order_id))];
+    const orders = await prisma.order.findMany({
+      where: { id: { in: orderIds } },
+    });
+
+    const userIds = [...new Set(orders.map((o) => o.user_id))];
+    if (userIds.length !== 1) {
+      throw new AppError('Os itens pertencem a clientes diferentes');
+    }
+    const user_id = userIds[0];
+
+    const { amount, change } = computePayment(items, mode, received);
+
+    await prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.create({
+        data: {
+          user_id,
+          admin_id,
+          mode,
+          amount,
+          received: mode === 'Cash' ? received : null,
+          change,
+        },
+      });
+
+      await tx.orderItem.updateMany({
+        where: { id: { in: order_item_ids } },
+        data: { paid: true, payment_id: payment.id },
+      });
+
+      for (const orderId of orderIds) {
+        const remaining = await tx.orderItem.count({
+          where: { order_id: orderId, paid: false },
+        });
+        if (remaining === 0) {
+          await tx.order.update({
+            where: { id: orderId },
+            data: { status: 'Paid' },
+          });
+        }
+      }
+    });
+
+    for (const orderId of orderIds) {
+      const updated = await prisma.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: {
+          table: true,
+          user: { select: { phone_number: true } },
+          order_items: { include: { product: true } },
+        },
+      });
+
+      await updateOrderSocket({
+        user_id: updated.user_id,
+        order: formatOrderForSocket(updated as any) as any,
+      });
+    }
+
+    return res.json({ amount, change });
   }
 
   async update(req: Request, res: Response) {
