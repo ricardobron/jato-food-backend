@@ -5,6 +5,10 @@ import {
   formatOrderForSocket,
 } from '@app/utils/orderHelpers';
 import {
+  buildPaymentGroup,
+  computePayment,
+} from '@app/utils/paymentHelpers';
+import {
   ICreateOrderAdmin,
   IUpdateOrderItems,
   IUpdateOrderStatus,
@@ -246,6 +250,28 @@ class OrderController {
     });
 
     return res.send();
+  }
+
+  async getPaymentGroup(req: Request, res: Response) {
+    const { id } = req.params;
+
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { id },
+      include: { user: { select: { phone_number: true } } },
+    });
+
+    const orders = await prisma.order.findMany({
+      where: { user_id: order.user_id },
+      include: {
+        table: true,
+        order_items: { include: { product: true } },
+      },
+      orderBy: { created_at: 'asc' },
+    });
+
+    const group = buildPaymentGroup(orders as any, order.user.phone_number);
+
+    return res.json(group);
   }
 
   async update(req: Request, res: Response) {

@@ -30,6 +30,11 @@ orderRouter.patch(
   updateOrderStatusValidator,
   orderController.updateStatus
 );
+orderRouter.get(
+  '/:id/payment-group',
+  is(['ADMIN']),
+  orderController.getPaymentGroup
+);
 orderRouter.put('/:id', is(['ADMIN']), orderController.update);
 
 export default orderRouter;
