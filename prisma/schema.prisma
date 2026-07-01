@@ -41,10 +41,11 @@ model User {
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
-  Order         Order[]
-  connections   Connections[]
-  payments      Payment[]
-  notifications Notification[]
+  Order              Order[]
+  connections        Connections[]
+  payments           Payment[]
+  notifications      Notification[]
+  push_subscriptions PushSubscription[]
 
   @@map(name: "users")
 }
@@ -161,4 +162,18 @@ model Notification {
   order Order @relation(fields: [order_id], references: [id])
 
   @@map(name: "notifications")
+}
+
+model PushSubscription {
+  id       String @id @default(cuid())
+  user_id  String
+  endpoint String @unique
+  p256dh   String
+  auth     String
+
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+
+  @@map(name: "push_subscriptions")
 }
