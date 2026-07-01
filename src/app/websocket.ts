@@ -144,3 +144,27 @@ interface IPaymentCreatedSocket {
 export const paymentCreatedSocket = (payload: IPaymentCreatedSocket) => {
   io.to('admin').emit('payment_created', payload);
 };
+
+interface INotifyClient {
+  user_id: string;
+  notification: {
+    id: string;
+    message: string;
+    order_id: string;
+    order_number: number;
+    created_at: Date;
+  };
+}
+
+export const notifyClientSocket = async ({
+  user_id,
+  notification,
+}: INotifyClient) => {
+  const userConnections = await prisma.connections.findMany({
+    where: { user_id },
+  });
+
+  const userSocketIds = userConnections.map((c) => c.socket_id);
+
+  io.to(userSocketIds).emit('client_notification', notification);
+};
