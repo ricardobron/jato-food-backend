@@ -166,5 +166,7 @@ export const notifyClientSocket = async ({
 
   const userSocketIds = userConnections.map((c) => c.socket_id);
 
+  if (userSocketIds.length === 0) return;
+
   io.to(userSocketIds).emit('client_notification', notification);
 };
