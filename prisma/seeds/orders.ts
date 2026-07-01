@@ -28,7 +28,7 @@ export default async (
   const existing = await prisma.order.count();
   if (existing > 0) return;
 
-  // 8 orders, cada uma com 1-3 itens e uma transação associada.
+  // 8 orders, cada uma com 1-3 itens.
   for (let i = 0; i < 8; i++) {
     const user = pick(users, i);
     const table = pick(tables, i);
