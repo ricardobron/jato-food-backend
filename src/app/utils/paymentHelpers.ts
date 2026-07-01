@@ -20,3 +20,7 @@ export function computePayment(
 
   return { amount, change: null };
 }
+
+export function isOrderFullyPaid(items: { paid: boolean }[]): boolean {
+  return items.length > 0 && items.every((it) => it.paid);
+}

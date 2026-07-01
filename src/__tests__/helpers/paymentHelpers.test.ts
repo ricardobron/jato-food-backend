@@ -1,4 +1,4 @@
-import { computePayment } from '@app/utils/paymentHelpers';
+import { computePayment, isOrderFullyPaid } from '@app/utils/paymentHelpers';
 
 describe('computePayment', () => {
   const items = [
@@ -28,5 +28,19 @@ describe('computePayment', () => {
     const out = computePayment(items, 'Online');
     expect(out.amount).toBe(27.5);
     expect(out.change).toBeNull();
+  });
+});
+
+describe('isOrderFullyPaid', () => {
+  it('todos pagos → true', () => {
+    expect(isOrderFullyPaid([{ paid: true }, { paid: true }])).toBe(true);
+  });
+
+  it('algum por pagar → false', () => {
+    expect(isOrderFullyPaid([{ paid: true }, { paid: false }])).toBe(false);
+  });
+
+  it('sem itens → false', () => {
+    expect(isOrderFullyPaid([])).toBe(false);
   });
 });
