@@ -4,8 +4,6 @@ import {
   PrismaClient,
   Products,
   Tables,
-  TransactionMode,
-  TransactionStatus,
   User,
 } from '@prisma/client';
 
@@ -14,8 +12,6 @@ function pick<T>(arr: T[], index: number): T {
 }
 
 const ORDER_STATUSES: OrderStatus[] = ['Preparing', 'Paid', 'Delivered'];
-const TRANSACTION_MODES: TransactionMode[] = ['Cash', 'Online'];
-const TRANSACTION_STATUSES: TransactionStatus[] = ['Pending', 'Success'];
 
 interface SeedDeps {
   users: User[];
@@ -27,7 +23,7 @@ export default async (
   prisma: PrismaClient,
   { users, tables, products }: SeedDeps,
 ): Promise<void> => {
-  console.log('Orders + OrderItems + Transactions');
+  console.log('Orders + OrderItems');
 
   const existing = await prisma.order.count();
   if (existing > 0) return;
@@ -63,13 +59,6 @@ export default async (
         user: { connect: { id: user.id } },
         table: { connect: { id: table.id } },
         order_items: { create: items },
-        transactions: {
-          create: {
-            mode: pick(TRANSACTION_MODES, i),
-            status: pick(TRANSACTION_STATUSES, i),
-            user: { connect: { id: user.id } },
-          },
-        },
       },
     });
   }
