@@ -5,6 +5,7 @@ import { sign } from 'jsonwebtoken';
 import authConfig from '@config/auth';
 import { app } from '@app/app';
 import prisma from '@app/lib/prisma';
+import * as ws from '@app/websocket';
 
 // Stub out socket.io — io is never set up in the test process, so calls to
 // updateOrderSocket / createOrderSocket would throw on `io.to(...)`.
@@ -14,6 +15,7 @@ jest.mock('@app/websocket', () => ({
   setupWebsocket: jest.fn(),
 }));
 
+// NOTE: These three tests share DB state and MUST run in order (relies on --runInBand).
 describe('createPayment — integration (lote2)', () => {
   let adminId: string;
   let customerId: string;
@@ -24,7 +26,6 @@ describe('createPayment — integration (lote2)', () => {
   let itemAId: string;
   let itemBId: string;
   let token: string;
-  const paymentIds: string[] = [];
 
   // ── Seed ────────────────────────────────────────────────────────────────────
   beforeAll(async () => {
@@ -39,7 +40,7 @@ describe('createPayment — integration (lote2)', () => {
 
     // Customer user
     const customer = await prisma.user.create({
-      data: { phone_number: '+351912990001' },
+      data: { phone_number: `+351912${Date.now().toString().slice(-6)}` },
     });
     customerId = customer.id;
 
@@ -108,9 +109,7 @@ describe('createPayment — integration (lote2)', () => {
       // 1. order_items hold FKs to orders AND payments — delete first
       await prisma.orderItem.deleteMany({ where: { order_id: orderId } });
       // 2. payments hold FK to users
-      if (paymentIds.length > 0) {
-        await prisma.payment.deleteMany({ where: { id: { in: paymentIds } } });
-      }
+      await prisma.payment.deleteMany({ where: { user_id: customerId } });
       // 3. order holds FKs to users + tables
       await prisma.order.delete({ where: { id: orderId } });
       // 4. table
@@ -146,7 +145,9 @@ describe('createPayment — integration (lote2)', () => {
     expect(payments).toHaveLength(1);
     expect(payments[0].received).toBe(50);
     expect(payments[0].change).toBe(30);
-    paymentIds.push(payments[0].id);
+
+    // socket emitted once for the one affected order
+    expect(ws.updateOrderSocket).toHaveBeenCalledTimes(1);
 
     // itemA paid, payment_id set
     const rowA = await prisma.orderItem.findUnique({ where: { id: itemAId } });
@@ -177,7 +178,9 @@ describe('createPayment — integration (lote2)', () => {
     expect(payments).toHaveLength(1);
     expect(payments[0].received).toBeNull();
     expect(payments[0].change).toBeNull();
-    paymentIds.push(payments[0].id);
+
+    // socket emitted once for the one affected order
+    expect(ws.updateOrderSocket).toHaveBeenCalledTimes(1);
 
     // itemB now paid
     const rowB = await prisma.orderItem.findUnique({ where: { id: itemBId } });
