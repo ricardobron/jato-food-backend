@@ -37,6 +37,15 @@ describe('resolveRange', () => {
       'Intervalo inválido'
     );
   });
+
+  it('data de calendário inválida → lança AppError', () => {
+    expect(() => resolveRange('2026-02-30', '2026-02-30')).toThrow(
+      'Datas inválidas'
+    );
+    expect(() => resolveRange(undefined, '2026-13-01')).toThrow(
+      'Datas inválidas'
+    );
+  });
 });
 
 describe('bucketKey', () => {

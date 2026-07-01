@@ -1,9 +1,7 @@
 import { validateRequest } from 'zod-express-middleware';
 import { z } from 'zod';
 
-const dateOnly = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato yyyy-MM-dd');
+const dateOnly = z.string().date('Data deve ser uma data válida no formato yyyy-MM-dd');
 
 const financeSummarySchema = z.object({
   from: dateOnly.optional(),

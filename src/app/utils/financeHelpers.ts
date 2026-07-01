@@ -28,7 +28,18 @@ export function resolveRange(
 
   const fromStr = from ?? to ?? today;
   const toBase = to ?? from ?? today;
-  const toExclusive = fmtDate(addDays(parseISO(toBase), 1), 'yyyy-MM-dd');
+
+  const fromParsed = parseISO(fromStr);
+  const toParsed = parseISO(toBase);
+
+  if (
+    Number.isNaN(fromParsed.getTime()) ||
+    Number.isNaN(toParsed.getTime())
+  ) {
+    throw new AppError('Datas inválidas');
+  }
+
+  const toExclusive = fmtDate(addDays(toParsed, 1), 'yyyy-MM-dd');
 
   const fromDate = localDayStartUtc(fromStr);
   const toDate = localDayStartUtc(toExclusive);
