@@ -5,6 +5,7 @@ import {
   summarizeProducts,
 } from '@app/utils/financeHelpers';
 import { summarizeByTable } from '@app/utils/financeHelpers';
+import { summarizeByAdmin } from '@app/utils/financeHelpers';
 
 describe('resolveRange', () => {
   // Lisbon em julho = UTC+1 (WEST). 00:00 local = 23:00 UTC do dia anterior.
@@ -133,6 +134,26 @@ describe('summarizeByTable', () => {
     expect(rows).toEqual([
       { table_number: 3, revenue: 28, count: 1 },
       { table_number: 5, revenue: 8, count: 1 },
+    ]);
+  });
+});
+
+describe('summarizeByAdmin', () => {
+  const admins = [
+    { id: 'a1', email: 'ana@jato.pt' },
+    { id: 'a2', email: 'rui@jato.pt' },
+  ];
+  const payments = [
+    { amount: 30, mode: 'Cash' as const, received: 30, change: 0, admin_id: 'a1', created_at: new Date('2026-07-01T10:00:00Z') },
+    { amount: 20, mode: 'Online' as const, received: null, change: null, admin_id: 'a1', created_at: new Date('2026-07-01T11:00:00Z') },
+    { amount: 15, mode: 'Cash' as const, received: 15, change: 0, admin_id: null, created_at: new Date('2026-07-01T12:00:00Z') },
+  ];
+
+  it('agrega por admin com nome e conta', () => {
+    const rows = summarizeByAdmin(payments, admins);
+    expect(rows).toEqual([
+      { admin_id: 'a1', name: 'ana@jato.pt', revenue: 50, count: 2 },
+      { admin_id: null, name: '—', revenue: 15, count: 1 },
     ]);
   });
 });

@@ -190,3 +190,35 @@ export function summarizeByTable(paidItems: PaidItemLike[]): TableRow[] {
     }))
     .sort((a, b) => b.revenue - a.revenue || a.table_number - b.table_number);
 }
+
+export interface AdminRow {
+  admin_id: string | null;
+  name: string;
+  revenue: number;
+  count: number;
+}
+
+export function summarizeByAdmin(
+  payments: PaymentLike[],
+  admins: { id: string; email: string | null }[]
+): AdminRow[] {
+  const names = new Map(admins.map((a) => [a.id, a.email ?? a.id]));
+  const map = new Map<string, { revenue: number; count: number }>();
+
+  for (const p of payments) {
+    const key = p.admin_id ?? '__none__';
+    const entry = map.get(key) ?? { revenue: 0, count: 0 };
+    entry.revenue = round2(entry.revenue + p.amount);
+    entry.count += 1;
+    map.set(key, entry);
+  }
+
+  return [...map.entries()]
+    .map(([key, e]) => ({
+      admin_id: key === '__none__' ? null : key,
+      name: key === '__none__' ? '—' : names.get(key) ?? key,
+      revenue: e.revenue,
+      count: e.count,
+    }))
+    .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name));
+}
