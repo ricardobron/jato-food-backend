@@ -4,6 +4,7 @@ import {
   summarizePayments,
   summarizeProducts,
 } from '@app/utils/financeHelpers';
+import { summarizeByTable } from '@app/utils/financeHelpers';
 
 describe('resolveRange', () => {
   // Lisbon em julho = UTC+1 (WEST). 00:00 local = 23:00 UTC do dia anterior.
@@ -117,5 +118,21 @@ describe('summarizeProducts', () => {
   it('ordena por revenue desc e depois nome (0 no fim)', () => {
     const rows = summarizeProducts(paidItems, active);
     expect(rows.map((r) => r.product_id)).toEqual(['p1', 'p9', 'p2']);
+  });
+});
+
+describe('summarizeByTable', () => {
+  const paidItems = [
+    { price: 8, quantity: 2, product_id: 'p1', product: { name: 'Burger' }, order: { id: 'o1', table: { number: 3 } } },
+    { price: 3, quantity: 4, product_id: 'p9', product: { name: 'Antigo' }, order: { id: 'o1', table: { number: 3 } } },
+    { price: 8, quantity: 1, product_id: 'p1', product: { name: 'Burger' }, order: { id: 'o2', table: { number: 5 } } },
+  ];
+
+  it('agrega receita e conta pedidos distintos por mesa', () => {
+    const rows = summarizeByTable(paidItems);
+    expect(rows).toEqual([
+      { table_number: 3, revenue: 28, count: 1 },
+      { table_number: 5, revenue: 8, count: 1 },
+    ]);
   });
 });

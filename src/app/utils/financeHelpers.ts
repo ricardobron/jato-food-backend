@@ -164,3 +164,29 @@ export function summarizeProducts(
     (a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name)
   );
 }
+
+export interface TableRow {
+  table_number: number;
+  revenue: number;
+  count: number;
+}
+
+export function summarizeByTable(paidItems: PaidItemLike[]): TableRow[] {
+  const map = new Map<number, { revenue: number; orders: Set<string> }>();
+
+  for (const it of paidItems) {
+    const n = it.order.table.number;
+    const entry = map.get(n) ?? { revenue: 0, orders: new Set<string>() };
+    entry.revenue = round2(entry.revenue + it.price * it.quantity);
+    entry.orders.add(it.order.id);
+    map.set(n, entry);
+  }
+
+  return [...map.entries()]
+    .map(([table_number, e]) => ({
+      table_number,
+      revenue: e.revenue,
+      count: e.orders.size,
+    }))
+    .sort((a, b) => b.revenue - a.revenue || a.table_number - b.table_number);
+}
