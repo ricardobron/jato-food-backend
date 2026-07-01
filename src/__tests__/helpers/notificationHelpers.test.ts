@@ -1,4 +1,7 @@
-import { formatNotificationForSocket } from '@app/utils/notificationHelpers';
+import {
+  formatNotificationForSocket,
+  formatNotificationForPush,
+} from '@app/utils/notificationHelpers';
 
 describe('formatNotificationForSocket', () => {
   it('monta o payload com o order_number', () => {
@@ -13,6 +16,20 @@ describe('formatNotificationForSocket', () => {
       order_id: 'o1',
       order_number: 42,
       created_at: created,
+    });
+  });
+});
+
+describe('formatNotificationForPush', () => {
+  it('monta o payload de push com title JATO, body e data', () => {
+    const out = formatNotificationForPush(
+      { id: 'n1', message: 'O seu pedido está pronto' },
+      42
+    );
+    expect(out).toEqual({
+      title: 'JATO',
+      body: 'O seu pedido está pronto',
+      data: { order_number: 42, notification_id: 'n1' },
     });
   });
 });

@@ -18,3 +18,20 @@ export function formatNotificationForSocket(
     created_at: n.created_at,
   };
 }
+
+export interface NotificationPushPayload {
+  title: string;
+  body: string;
+  data: { order_number: number; notification_id: string };
+}
+
+export function formatNotificationForPush(
+  n: { id: string; message: string },
+  order_number: number
+): NotificationPushPayload {
+  return {
+    title: 'JATO',
+    body: n.message,
+    data: { order_number, notification_id: n.id },
+  };
+}
