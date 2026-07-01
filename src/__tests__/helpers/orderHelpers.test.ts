@@ -68,6 +68,7 @@ describe('formatOrderForSocket', () => {
         price: 10,
         quantity: 2,
         checked: false,
+        paid: true,
         product: { name: 'Burger' },
       },
     ],
@@ -78,7 +79,7 @@ describe('formatOrderForSocket', () => {
     expect(out.table).toBe(7);
     expect(out.phone_number).toBe('91••••789');
     expect(out.order_items).toEqual([
-      { id: 'i1', name: 'Burger', price: 10, quantity: 2, checked: false },
+      { id: 'i1', name: 'Burger', price: 10, quantity: 2, checked: false, paid: true },
     ]);
     expect(out.id).toBe('o1');
   });

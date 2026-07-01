@@ -34,6 +34,7 @@ interface RawOrderItem {
   price: number;
   quantity: number;
   checked?: boolean;
+  paid: boolean;
   product: { name: string };
 }
 
@@ -57,6 +58,7 @@ export function formatOrderForSocket(order: RawOrder) {
       price: item.price,
       quantity: item.quantity,
       checked: item.checked,
+      paid: item.paid,
     })),
   };
 }
