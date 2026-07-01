@@ -52,6 +52,7 @@ model User {
   Order       Order[]
   Transaction Transaction[]
   connections Connections[]
+  payments    Payment[]
 
   @@map(name: "users")
 }
@@ -122,12 +123,15 @@ model OrderItem {
   price      Float
   quantity   Float
   checked    Boolean @default(false)
+  paid       Boolean  @default(false)
+  payment_id String?
 
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
 
   product Products @relation(fields: [product_id], references: [id])
   order   Order    @relation(fields: [order_id], references: [id])
+  payment Payment? @relation(fields: [payment_id], references: [id])
 
   @@map(name: "order_items")
 }
@@ -147,4 +151,22 @@ model Transaction {
   order Order @relation(fields: [order_id], references: [id])
 
   @@map(name: "transactions")
+}
+
+model Payment {
+  id       String  @id @default(cuid())
+  user_id  String
+  admin_id String?
+  mode     TransactionMode
+  amount   Float
+  received Float?
+  change   Float?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  user       User        @relation(fields: [user_id], references: [id])
+  paid_items OrderItem[]
+
+  @@map(name: "payments")
 }
