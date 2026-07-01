@@ -313,10 +313,14 @@ class OrderController {
         },
       });
 
-      await tx.orderItem.updateMany({
-        where: { id: { in: order_item_ids } },
+      const updated = await tx.orderItem.updateMany({
+        where: { id: { in: order_item_ids }, paid: false },
         data: { paid: true, payment_id: payment.id },
       });
+
+      if (updated.count !== order_item_ids.length) {
+        throw new AppError('Alguns itens já foram pagos ou não existem');
+      }
 
       for (const orderId of orderIds) {
         const remaining = await tx.orderItem.count({
