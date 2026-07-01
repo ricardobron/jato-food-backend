@@ -5,6 +5,7 @@ import userRouter from '@app/routes/user';
 import orderRouter from '@app/routes/order';
 import productRouter from '@app/routes/products';
 import tableRouter from '@app/routes/table';
+import financeRouter from '@app/routes/finance';
 
 const routes = Router();
 
@@ -13,5 +14,6 @@ routes.use('/order', orderRouter);
 routes.use('/product', productRouter);
 // routes.use('/user', userRouter);
 routes.use('/table', tableRouter);
+routes.use('/finance', financeRouter);
 
 export default routes;
