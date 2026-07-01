@@ -22,7 +22,7 @@ const updateOrderItemsSchema = z.object({
 });
 
 const updateOrderStatusSchema = z.object({
-  status: z.enum(['Preparing', 'Delivered', 'Paid']),
+  status: z.enum(['Preparing', 'Delivered']),
 });
 
 export type ICreateOrderAdmin = z.infer<typeof createOrderAdminSchema>;
