@@ -11,6 +11,12 @@ import pushRouter from '@app/routes/push';
 
 const routes = Router();
 
+// Health check — usado pelo keep-alive do frontend para evitar que o
+// Render (free tier) hiberne o serviço. Leve, público e sem estado.
+routes.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', uptime: process.uptime() });
+});
+
 routes.use('/auth', authRouter);
 routes.use('/order', orderRouter);
 routes.use('/product', productRouter);
